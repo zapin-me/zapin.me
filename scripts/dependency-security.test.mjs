@@ -102,3 +102,70 @@ test("frontend resolves next at the patched minimum", () => {
   // GHSA-7qx7-33qx-rqx2 (image optimization SVG rejection bypass)
   assertAtLeast(resolvedVersion("1_frontend", "next"), "15.5.29", "next", "1_frontend");
 });
+
+function installs(project, dependency) {
+  const lockfile = JSON.parse(
+    readFileSync(new URL(`${project}/package-lock.json`, root), "utf8"),
+  );
+  const pattern = new RegExp(`(^|/)node_modules/${dependency}$`);
+  return Object.entries(lockfile.packages).filter(([path]) => pattern.test(path));
+}
+
+test("every backend tar install is on the newest node-gyp-compatible patch", () => {
+  // GHSA for non-finite PAX size (high) is fixed in 7.5.24. The other tar 7.x
+  // advisories are fixed only in tar 8, whose new API breaks node-gyp 12/13
+  // ("extract needs input or file" while building sqlite3 from source); see
+  // nodejs/node-gyp#3396. Raise this floor to 8.0.5 once node-gyp ships it.
+  const found = installs("0_backend", "tar");
+  assert.ok(found.length > 0, "tar must be resolved in 0_backend");
+  for (const [path, entry] of found) {
+    assertAtLeast(entry.version, "7.5.24", `tar (${path})`, "0_backend");
+  }
+});
+
+test("every frontend glob 13+/14 install is patched", () => {
+  // ignore patterns lacked the braceExpandMax limit (>= 13.0.5, <= 14.0.5)
+  for (const [path, entry] of installs("1_frontend", "glob")) {
+    if (Number(entry.version.split(".")[0]) < 13) continue;
+    assertAtLeast(entry.version, "14.0.6", `glob (${path})`, "1_frontend");
+  }
+});
+
+test("every minimatch 7+ install is outside the 11.0.x cache and wildcard advisories", () => {
+  // Quadratic wildcard compile (<= 11.0.6) and unbounded pattern cache (<= 11.0.7)
+  for (const project of ["0_backend", "1_frontend"]) {
+    for (const [path, entry] of installs(project, "minimatch")) {
+      if (Number(entry.version.split(".")[0]) < 7) continue;
+      assertAtLeast(entry.version, "11.0.8", `minimatch (${path})`, project);
+    }
+  }
+});
+
+test("every ws install is patched against unbounded pong responses", () => {
+  // GHSA-37g9-w4hg-h9qr (high): memory exhaustion DoS, fixed in ws 8.23.0.
+  // The backend Socket.IO server and the Phoenix WebSocket client both use it.
+  for (const project of ["0_backend", "1_frontend"]) {
+    const found = installs(project, "ws");
+    assert.ok(found.length > 0, `ws must be resolved in ${project}`);
+    for (const [path, entry] of found) {
+      assertAtLeast(entry.version, "8.23.0", `ws (${path})`, project);
+    }
+  }
+});
+
+test("every engine.io install is patched against the upgrade-error DoS", () => {
+  // GHSA-v775-f652-7rv6 (high), fixed in engine.io 6.6.12
+  for (const project of ["0_backend", "1_frontend"]) {
+    for (const [path, entry] of installs(project, "engine.io")) {
+      assertAtLeast(entry.version, "6.6.12", `engine.io (${path})`, project);
+    }
+  }
+});
+
+test("every frontend cross-spawn 7.x install is patched", () => {
+  // GHSA-ghv9-86vm-4v8m (critical) and GHSA-m6qr-m48x-3xhh, fixed in 7.1.0
+  for (const [path, entry] of installs("1_frontend", "cross-spawn")) {
+    if (Number(entry.version.split(".")[0]) !== 7) continue;
+    assertAtLeast(entry.version, "7.1.0", `cross-spawn (${path})`, "1_frontend");
+  }
+});
