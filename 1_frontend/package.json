@@ -33,12 +33,12 @@
     "react-leaflet": "^4.2.1",
     "react-qr-code": "^2.0.15",
     "react-use": "^17.5.1",
-    "socket.io": "^4.8.3",
+    "socket.io": "^4.8.4",
     "socket.io-client": "^4.8.3",
     "tailwind-merge": "^2.5.2",
     "tailwindcss-animate": "^1.0.7",
     "webln": "^0.3.2",
-    "ws": "^8.21.0",
+    "ws": "^8.23.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -59,10 +59,12 @@
     "postcss-selector-parser": "6.1.5",
     "qs": "6.16.1",
     "sucrase": {
-      "glob": "14.0.3"
+      "glob": "14.0.7"
     },
     "@typescript-eslint/typescript-estree": {
       "minimatch": "^11.0.1"
-    }
+    },
+    "ws": "$ws",
+    "cross-spawn": "^7.1.2"
   }
 }
