@@ -111,15 +111,25 @@ function installs(project, dependency) {
   return Object.entries(lockfile.packages).filter(([path]) => pattern.test(path));
 }
 
-test("every backend tar install is on the newest node-gyp-compatible patch", () => {
-  // GHSA for non-finite PAX size (high) is fixed in 7.5.24. The other tar 7.x
-  // advisories are fixed only in tar 8, whose new API breaks node-gyp 12/13
-  // ("extract needs input or file" while building sqlite3 from source); see
-  // nodejs/node-gyp#3396. Raise this floor to 8.0.5 once node-gyp ships it.
+test("every backend tar install is on the patched 8.x line", () => {
+  // GHSA-ph3c-p786-j4rp is fixed in 7.5.24; the remaining tar 7.x advisories
+  // (PAX parsing, symlink containment escapes, extraction deadlocks) are fixed
+  // only in tar 8. node-gyp 13.2.0 (nodejs/node-gyp#3396) is the first node-gyp
+  // that builds sqlite3 from source with tar 8.
   const found = installs("0_backend", "tar");
   assert.ok(found.length > 0, "tar must be resolved in 0_backend");
   for (const [path, entry] of found) {
-    assertAtLeast(entry.version, "7.5.24", `tar (${path})`, "0_backend");
+    assertAtLeast(entry.version, "8.0.5", `tar (${path})`, "0_backend");
+  }
+});
+
+test("every backend node-gyp install understands the tar 8 API", () => {
+  // node-gyp 12.x/13.0-13.1 fail with "extract needs input or file" on tar 8,
+  // which breaks the source build of sqlite3 in the backend image.
+  const found = installs("0_backend", "node-gyp");
+  assert.ok(found.length > 0, "node-gyp must be resolved in 0_backend");
+  for (const [path, entry] of found) {
+    assertAtLeast(entry.version, "13.2.0", `node-gyp (${path})`, "0_backend");
   }
 });
 
