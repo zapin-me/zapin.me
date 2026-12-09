@@ -54,7 +54,13 @@ export function evaluateFullAudit(audit, lockfile, allowlist) {
 // line and reach Zapin through development tooling alone. The minimatch/glob
 // entries (GHSA-g3hv-75wg-m249, GHSA-3g3m-2fjr-6pw4) were removed once every
 // copy resolved to a patched version.
-export const ALLOWLIST = [];
+export const ALLOWLIST = [
+  // GHSA-c6wh-w8c3-cv3g (moderate, absolute ignore patterns under a braced
+  // root): glob <= 14.0.5 has no 7.x fix. The frontend's only affected copy is
+  // eslint 8 -> file-entry-cache -> flat-cache -> rimraf 3 -> glob 7, which
+  // never receives ignore patterns; removing it needs eslint 10.
+  { name: "glob", url: "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g" },
+];
 
 async function main() {
   const { spawnSync } = await import("node:child_process");

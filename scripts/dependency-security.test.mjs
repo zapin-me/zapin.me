@@ -84,11 +84,27 @@ test("every minimatch install, dev included, is outside the GHSA-g3hv-75wg-m249 
   }
 });
 
-test("the full audit gate allowlist is empty", async () => {
-  // minimatch/glob were allowlisted while dev tooling could not take the
-  // patched majors. Add an entry only with a documented, dev-only reason.
+test("the full audit gate allowlist holds only the dev-only glob 7 advisory", async () => {
+  // GHSA-c6wh-w8c3-cv3g (moderate) covers glob <= 14.0.5 with no 7.x fix; the
+  // only affected copy is eslint 8 -> file-entry-cache -> flat-cache -> rimraf
+  // -> glob 7, and clearing it needs eslint 10. Add an entry only with a
+  // documented, dev-only reason.
   const { ALLOWLIST } = await import("./audit-gate.mjs");
-  assert.deepEqual(ALLOWLIST, []);
+  assert.deepEqual(ALLOWLIST, [
+    { name: "glob", url: "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g" },
+  ]);
+});
+
+test("every frontend glob install below the GHSA-c6wh-w8c3-cv3g fix is development-only", () => {
+  const lockfile = JSON.parse(
+    readFileSync(new URL("1_frontend/package-lock.json", root), "utf8"),
+  );
+  for (const [path, entry] of Object.entries(lockfile.packages)) {
+    if (!/(^|\/)node_modules\/glob$/.test(path)) continue;
+    const [major, minor, patch] = entry.version.split(".").map(Number);
+    const patched = major > 14 || (major === 14 && (minor > 0 || patch >= 6));
+    if (!patched) assert.equal(entry.dev, true, `glob ${entry.version} at ${path} ships to production`);
+  }
 });
 
 test("frontend resolves zod at the patched minimum", () => {
@@ -142,11 +158,12 @@ test("every frontend glob 13+/14 install is patched", () => {
 });
 
 test("every minimatch 7+ install is outside the 11.0.x cache and wildcard advisories", () => {
-  // Quadratic wildcard compile (<= 11.0.6) and unbounded pattern cache (<= 11.0.7)
+  // Quadratic wildcard compile (<= 11.0.6), unbounded pattern cache (<= 11.0.7)
+  // and GHSA-3924-r96c-gp9w proto-key cache weighting (11.0.6 - 11.0.9)
   for (const project of ["0_backend", "1_frontend"]) {
     for (const [path, entry] of installs(project, "minimatch")) {
       if (Number(entry.version.split(".")[0]) < 7) continue;
-      assertAtLeast(entry.version, "11.0.8", `minimatch (${path})`, project);
+      assertAtLeast(entry.version, "11.0.10", `minimatch (${path})`, project);
     }
   }
 });
