@@ -37,7 +37,7 @@ jobs:
           - name: backend
             directory: 0_backend
             lockfile: 0_backend/package-lock.json
-            verify: npm run build
+            verify: npm test && npm run build
           - name: frontend
             directory: 1_frontend
             lockfile: 1_frontend/package-lock.json

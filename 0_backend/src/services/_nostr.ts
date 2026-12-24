@@ -61,7 +61,17 @@ export const sendNostrEvent = async ({
 
   const signedEvent = NostrTools.finalizeEvent(event, sk);
 
-  await pool.publish(relays, signedEvent);
+  try {
+    // One promise per relay. Relay failures arrive later and are only logged:
+    // left unhandled, a single one would stop the whole backend process.
+    const deliveries: Promise<string>[] = pool.publish(relays, signedEvent);
+    deliveries.forEach((delivery) =>
+      delivery.catch((error) => console.log("Nostr relay failed:", error))
+    );
+  } catch (error) {
+    console.log("Nostr publish failed:", error);
+    return null;
+  }
 
   return signedEvent;
 };
