@@ -56,7 +56,7 @@
   "overrides": {
     "js-cookie": "3.0.7",
     "postcss": "$postcss",
-    "postcss-selector-parser": "6.1.5",
+    "postcss-selector-parser": "6.1.6",
     "qs": "6.16.1",
     "sucrase": {
       "glob": "14.0.7"

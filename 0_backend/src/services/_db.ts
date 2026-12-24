@@ -271,7 +271,7 @@ async function updateNostrLink(id: number, nostr_link: string, db: any) {
 
   try {
     const url = `https://njump.me/${nostr_link}`;
-    return db.run(
+    return await db.run(
       `
       UPDATE invoices
       SET 

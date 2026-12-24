@@ -16,6 +16,7 @@ import {
   updateNostrLink,
 } from "./_db";
 import { sendNostrEvent } from "./_nostr";
+import { watchPayments } from "./_payments";
 
 const PORT = process.env.PORT || 3000;
 
@@ -31,9 +32,7 @@ const initExpress = async ({ phoenix, db, pool, sk }: Props) => {
     const app = express();
     let connectedClients: any = {};
 
-    const phoenixWs = phoenix.websocket();
-
-    phoenixWs.on("message", async (message: any) => {
+    const onPayment = async (message: any) => {
       try {
         const messageFromBuffer = Buffer.from(message, "base64").toString();
         const messageParsed = JSON.parse(messageFromBuffer);
@@ -94,7 +93,7 @@ const initExpress = async ({ phoenix, db, pool, sk }: Props) => {
         });
 
         if (nostrNote) {
-          updateNostrLink(invoiceUpdated2.id, nostrNote.id, db);
+          await updateNostrLink(invoiceUpdated2.id, nostrNote.id, db);
           const url = `https://njump.me/${nostrNote.id}`;
           invoiceUpdated2.nostr_link = url;
         }
@@ -114,6 +113,11 @@ const initExpress = async ({ phoenix, db, pool, sk }: Props) => {
       } catch (error) {
         console.log(error);
       }
+    };
+
+    watchPayments({
+      connect: () => phoenix.websocket(),
+      onMessage: onPayment,
     });
 
     app.use(cors());
