@@ -47,7 +47,7 @@ test("backend resolves undici at the patched minimum", () => {
 test("frontend resolves postcss-selector-parser at the patched minimum", () => {
   assertAtLeast(
     resolvedVersion("1_frontend", "postcss-selector-parser"),
-    "6.1.5",
+    "6.1.6",
     "postcss-selector-parser",
     "1_frontend",
   );
@@ -194,5 +194,26 @@ test("every frontend cross-spawn 7.x install is patched", () => {
   for (const [path, entry] of installs("1_frontend", "cross-spawn")) {
     if (Number(entry.version.split(".")[0]) !== 7) continue;
     assertAtLeast(entry.version, "7.1.0", `cross-spawn (${path})`, "1_frontend");
+  }
+});
+
+test("every axios install is patched against the absolute-URL bypass", () => {
+  // GHSA-26pv-57r2-4g6r (moderate), fixed in axios 1.22.0
+  for (const project of ["0_backend", "1_frontend"]) {
+    const found = installs(project, "axios");
+    assert.ok(found.length > 0, `axios must be resolved in ${project}`);
+    for (const [path, entry] of found) {
+      assertAtLeast(entry.version, "1.22.0", `axios (${path})`, project);
+    }
+  }
+});
+
+test("every semver install is patched against the range-parsing ReDoS", () => {
+  // GHSA-rfgr-cjwv-66j6 (moderate), fixed in 6.3.2 and 7.8.6
+  for (const project of ["0_backend", "1_frontend"]) {
+    for (const [path, entry] of installs(project, "semver")) {
+      const minimum = Number(entry.version.split(".")[0]) >= 7 ? "7.8.6" : "6.3.2";
+      assertAtLeast(entry.version, minimum, `semver (${path})`, project);
+    }
   }
 });
